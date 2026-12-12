@@ -1,5 +1,6 @@
 import React from 'react';
 import { EmergencyCategory } from '../types';
+import { useTranslation } from '../translations';
 
 interface CategoryListProps {
   activeCategory: string | null;
@@ -10,15 +11,17 @@ export const CategoryList: React.FC<CategoryListProps> = ({
   activeCategory,
   onSelectCategory,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <section className="w-full mb-space-xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-space-md gap-space-xs">
         <div>
           <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold">
-            Emergency Services
+            {t.categories.sectionTitle}
           </h2>
           <p className="font-body-md text-body-md text-on-surface-variant">
-            Browse verified emergency response teams by critical category
+            {t.categories.sectionSubtitle}
           </p>
         </div>
         <div className="flex items-center gap-space-sm">
@@ -27,11 +30,11 @@ export const CategoryList: React.FC<CategoryListProps> = ({
               onClick={() => onSelectCategory('all')}
               className="text-xs text-primary font-semibold hover:underline cursor-pointer"
             >
-              Reset filter
+              {t.categories.resetFilter}
             </button>
           )}
           <span className="font-label-code text-label-code text-outline font-medium">
-            6 CATEGORIES SYNCED
+            {t.categories.syncedCount}
           </span>
         </div>
       </div>
@@ -51,10 +54,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              Medical
+              {t.categories.medical}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Hospitals and ambulance dispatch
+              {t.categories.medicalDesc}
             </p>
           </div>
         </div>
@@ -73,10 +76,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              Rescue
+              {t.categories.rescue}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Disaster relief & SAR units
+              {t.categories.rescueDesc}
             </p>
           </div>
         </div>
@@ -95,10 +98,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              Shelter
+              {t.categories.shelter}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Safe night havens & camps
+              {t.categories.shelterDesc}
             </p>
           </div>
         </div>
@@ -117,10 +120,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              Food & Water
+              {t.categories.foodWater}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Potable water & dry rations
+              {t.categories.foodWaterDesc}
             </p>
           </div>
         </div>
@@ -139,10 +142,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              Govt Help
+              {t.categories.govtHelp}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Official state disaster desks
+              {t.categories.govtHelpDesc}
             </p>
           </div>
         </div>
@@ -161,10 +164,10 @@ export const CategoryList: React.FC<CategoryListProps> = ({
           </div>
           <div className="mt-space-md">
             <h3 className="font-headline-sm text-headline-sm text-on-surface leading-tight font-semibold">
-              NGO Aid
+              {t.categories.ngoAid}
             </h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-              Civil volunteer networks
+              {t.categories.ngoAidDesc}
             </p>
           </div>
         </div>

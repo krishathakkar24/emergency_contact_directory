@@ -37,6 +37,9 @@ import { AuthModal } from './components/AuthModal';
 import { SubmitResourceView } from './components/SubmitResourceView';
 import { MySubmissionsView } from './components/MySubmissionsView';
 import { AdminReviewView } from './components/AdminReviewView';
+import { LiveLocationModal } from './components/LiveLocationModal';
+import { useLiveLocation } from './hooks/useLiveLocation';
+import { useTranslation } from './translations';
 
 export type TabType =
   | 'home'
@@ -47,6 +50,8 @@ export type TabType =
   | 'about';
 
 export default function App() {
+  const { t, getRegionLabel, getCategoryLabel } = useTranslation();
+
   // Navigation & Page state
   const [currentTab, setCurrentTab] = useState<TabType>('home');
 
@@ -72,9 +77,15 @@ export default function App() {
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [reportListing, setReportListing] = useState<Listing | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isLiveLocationOpen, setIsLiveLocationOpen] = useState(false);
+
+  // Live Location Tracking (session-only, browser Geolocation API)
+  const liveLocation = useLiveLocation();
 
   // Loading & Connectivity
   const [isLoading, setIsLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [userNotification, setUserNotification] = useState<string | null>(null);
 
@@ -183,97 +194,173 @@ export default function App() {
         }
       }
 
-      // 3. Search query matching (Resource name, Category, Region, Address, Description, Toll/Phone, Keywords)
+      // 3. Search query matching (Resource name, Category, Region, Address, Description, Toll/Phone, Keywords & Synonyms)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const nameMatch = item.name.toLowerCase().includes(q);
-        const catMatch = (item.category_name || '').toLowerCase().includes(q);
-        const regionMatch = (item.region_name || '').toLowerCase().includes(q);
-        const addrMatch = item.address.toLowerCase().includes(q);
-        const descMatch = (item.description || '').toLowerCase().includes(q);
-        const phoneMatch = item.phone.toLowerCase().includes(q);
-        const tollMatch = (item.toll_free || '').toLowerCase().includes(q);
-        const hoursMatch = (item.operating_hours || '').toLowerCase().includes(q);
 
-        // Emergency service keyword & synonym matching
-        let keywordMatch = false;
-        if (
+        // Combined searchable text corpus for the listing
+        const itemText = [
+          item.name,
+          item.category_name,
+          item.region_name,
+          item.address,
+          item.description,
+          item.phone,
+          item.toll_free,
+          item.operating_hours,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        // 3a. Direct substring or full phrase match
+        if (itemText.includes(q)) {
+          return true;
+        }
+
+        // 3b. Multi-word query: check if all individual words are present
+        const queryWords = q.split(/\s+/).filter(Boolean);
+        if (queryWords.length > 1 && queryWords.every((word) => itemText.includes(word))) {
+          return true;
+        }
+
+        // 3c. Domain-specific emergency keyword & synonym matching
+        let matchesSynonym = false;
+
+        // Ambulance: 108, 102, ambulance, casualty ambulance, medical transport
+        if (q.includes('ambul') || q === '108' || q === '102') {
+          matchesSynonym =
+            item.category_name === 'Medical' ||
+            itemText.includes('ambulance') ||
+            (item.toll_free || '').includes('108') ||
+            (item.toll_free || '').includes('102');
+        }
+        // Fire: 101, fire brigade, fire tender, fire rescue, TNFRS, AFES
+        else if (q.includes('fire') || q === '101' || q.includes('brigade')) {
+          matchesSynonym =
+            (item.toll_free || '').includes('101') ||
+            itemText.includes('fire') ||
+            itemText.includes('brigade') ||
+            (item.category_name === 'Rescue' && (itemText.includes('fire') || itemText.includes('tender') || itemText.includes('rescue')));
+        }
+        // Police: 100, 112, police control room, commissioner, law enforcement
+        else if (q.includes('police') || q === '100' || q.includes('patrol')) {
+          matchesSynonym =
+            itemText.includes('police') ||
+            (item.toll_free || '').includes('100') ||
+            (item.toll_free || '').includes('112') ||
+            (item.category_name === 'Government Helpline' && itemText.includes('control'));
+        }
+        // Hospital / Hospital beds: hospital, beds, doctor, casualty, icu, trauma
+        else if (
           q.includes('hosp') ||
-          q.includes('medic') ||
+          q.includes('hospital bed') ||
+          (q.includes('bed') && !q.includes('night') && !q.includes('shelter')) ||
           q.includes('doctor') ||
           q.includes('icu') ||
-          q.includes('trauma') ||
-          q.includes('casualty')
+          q.includes('casualty') ||
+          q.includes('trauma')
         ) {
-          keywordMatch = item.category_name === 'Medical' || (item.description || '').toLowerCase().includes('hospital');
-        } else if (
-          q.includes('ambul') ||
-          q === '108'
+          matchesSynonym =
+            item.category_name === 'Medical' ||
+            itemText.includes('hospital') ||
+            itemText.includes('bed') ||
+            itemText.includes('trauma');
+        }
+        // Shelter / Night shelters: shelter, night shelter, haven, refugee, camp, beds
+        else if (
+          q.includes('shelt') ||
+          q.includes('night') ||
+          q.includes('haven') ||
+          q.includes('transit') ||
+          q.includes('refuge') ||
+          q.includes('camp')
         ) {
-          keywordMatch = item.category_name === 'Medical' || (item.toll_free || '').includes('108') || (item.description || '').toLowerCase().includes('ambulance');
-        } else if (
-          q.includes('resc') ||
+          matchesSynonym =
+            item.category_name === 'Shelter' ||
+            itemText.includes('shelter') ||
+            itemText.includes('haven');
+        }
+        // Water Rescue: water rescue, swift water, boat, ndrf, sdrf, flood, drown, cyclone SAR
+        else if (
+          q.includes('water rescue') ||
+          q.includes('swift water') ||
           q.includes('boat') ||
           q.includes('ndrf') ||
           q.includes('sdrf') ||
           q.includes('drown') ||
-          q.includes('flood') ||
-          q.includes('cyclone')
+          q.includes('sar') ||
+          q.includes('flood rescue') ||
+          (q.includes('rescue') && !q.includes('fire'))
         ) {
-          keywordMatch = item.category_name === 'Rescue' || (item.description || '').toLowerCase().includes('rescue');
-        } else if (
-          q.includes('shelt') ||
-          q.includes('camp') ||
-          q.includes('night') ||
-          q.includes('bed') ||
-          q.includes('refuge') ||
-          q.includes('transit')
-        ) {
-          keywordMatch = item.category_name === 'Shelter' || (item.description || '').toLowerCase().includes('shelter');
-        } else if (
-          q.includes('food') ||
-          q.includes('water') ||
+          matchesSynonym =
+            item.category_name === 'Rescue' ||
+            itemText.includes('water rescue') ||
+            itemText.includes('boat') ||
+            itemText.includes('ndrf') ||
+            itemText.includes('sdrf');
+        }
+        // Ration points / Food & Water: ration, grocery, food, meal, kitchen, potable water, relief bags
+        else if (
           q.includes('ration') ||
+          q.includes('grocery') ||
+          q.includes('food') ||
           q.includes('meal') ||
           q.includes('kitchen') ||
           q.includes('potable') ||
-          q.includes('grocery')
+          (q.includes('water') && !q.includes('rescue'))
         ) {
-          keywordMatch = item.category_name === 'Food & Water' || (item.description || '').toLowerCase().includes('water') || (item.description || '').toLowerCase().includes('ration');
-        } else if (
-          q.includes('govt') ||
-          q.includes('control') ||
-          q.includes('police') ||
-          q.includes('helpline') ||
-          q.includes('collector') ||
-          q === '112' ||
-          q === '1070' ||
-          q === '1077' ||
-          q === '1913' ||
-          q === '1916'
-        ) {
-          keywordMatch = item.category_name === 'Government Helpline' || (item.description || '').toLowerCase().includes('control') || (item.description || '').toLowerCase().includes('disaster');
-        } else if (
-          q.includes('ngo') ||
-          q.includes('volunt') ||
-          q.includes('aid') ||
+          matchesSynonym =
+            item.category_name === 'Food & Water' ||
+            itemText.includes('ration') ||
+            itemText.includes('kitchen') ||
+            itemText.includes('meal') ||
+            itemText.includes('water');
+        }
+        // Blood bank: blood, donor, transfusion
+        else if (q.includes('blood')) {
+          matchesSynonym =
+            itemText.includes('blood') ||
+            item.category_name === 'Medical';
+        }
+        // Disaster relief: disaster, relief, mitigation, SDRF, NDRF, flood, storm
+        else if (
+          q.includes('disaster') ||
           q.includes('relief') ||
-          q.includes('trust')
+          q.includes('crisis') ||
+          q.includes('flood') ||
+          q.includes('cyclone')
         ) {
-          keywordMatch = item.category_name === 'NGO' || (item.description || '').toLowerCase().includes('volunteer');
+          matchesSynonym =
+            itemText.includes('disaster') ||
+            itemText.includes('relief') ||
+            item.category_name === 'Rescue' ||
+            item.category_name === 'Government Helpline' ||
+            item.category_name === 'NGO' ||
+            item.category_name === 'Shelter';
+        }
+        // Emergency: emergency, sos, 112, 108, 101, 100
+        else if (q.includes('emerg') || q.includes('sos') || q === '112') {
+          matchesSynonym =
+            itemText.includes('emergency') ||
+            (item.toll_free || '').includes('112') ||
+            item.category_name === 'Medical' ||
+            item.category_name === 'Rescue' ||
+            item.category_name === 'Government Helpline';
+        }
+        // Medical: medical, clinic, hospital, healthcare
+        else if (
+          q.includes('medic') ||
+          q.includes('health') ||
+          q.includes('clinic')
+        ) {
+          matchesSynonym =
+            item.category_name === 'Medical' ||
+            itemText.includes('medical') ||
+            itemText.includes('trauma');
         }
 
-        if (
-          !nameMatch &&
-          !catMatch &&
-          !regionMatch &&
-          !addrMatch &&
-          !descMatch &&
-          !phoneMatch &&
-          !tollMatch &&
-          !hoursMatch &&
-          !keywordMatch
-        ) {
+        if (!matchesSynonym) {
           return false;
         }
       }
@@ -316,12 +403,29 @@ export default function App() {
     }
   };
 
+  const handleSearchSubmit = (queryToSearch?: string) => {
+    const q = typeof queryToSearch === 'string' ? queryToSearch.trim() : searchQuery.trim();
+    setSearchQuery(q);
+    setIsSearching(true);
+    setTimeout(() => {
+      setIsSearching(false);
+      const contactsSec = document.getElementById('contactsContainer');
+      if (contactsSec) {
+        contactsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+  };
+
   const handleQuickFilter = (keyword: string) => {
     setSearchQuery(keyword);
-    const contactsSec = document.getElementById('contactsContainer');
-    if (contactsSec) {
-      contactsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setIsSearching(true);
+    setTimeout(() => {
+      setIsSearching(false);
+      const contactsSec = document.getElementById('contactsContainer');
+      if (contactsSec) {
+        contactsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
   };
 
   const handleFocusSearch = () => {
@@ -344,7 +448,7 @@ export default function App() {
     await signOutUser();
     setCurrentUser(null);
     await refreshListings();
-    setUserNotification('You have been signed out.');
+    setUserNotification(t.notifications.signedOutToast);
     setTimeout(() => setUserNotification(null), 3000);
   };
 
@@ -354,8 +458,10 @@ export default function App() {
 
   return (
     <div className="bg-background font-body-md text-on-surface antialiased min-h-screen">
-      {/* Left Navigation Rail (Desktop) */}
+      {/* Navigation Drawer */}
       <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
         currentTab={currentTab}
         onSelectTab={(tab) => {
           setCurrentTab(tab as any);
@@ -369,8 +475,8 @@ export default function App() {
         pendingSubmissionsCount={pendingSubmissionsCount}
       />
 
-      {/* Main Content Area */}
-      <div className="md:pl-64 flex flex-col min-h-screen">
+      {/* Main Content Area (uses full available screen width by default) */}
+      <div className="flex flex-col min-h-screen">
         {/* Sticky Header */}
         <Header
           currentTab={currentTab}
@@ -383,6 +489,10 @@ export default function App() {
           onFocusSearch={handleFocusSearch}
           onOpenSubmit={() => setIsSubmitModalOpen(true)}
           onOpenAdmin={() => setIsAdminModalOpen(true)}
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          onOpenLiveLocation={() => setIsLiveLocationOpen(true)}
+          isTrackingLocation={liveLocation.isTracking}
           pendingSubmissionsCount={pendingSubmissionsCount}
         />
 
@@ -390,7 +500,7 @@ export default function App() {
         {isOffline && (
           <div className="w-full bg-error text-on-error py-2 px-4 text-center font-body-sm text-xs font-semibold flex items-center justify-center gap-2">
             <span className="material-symbols-outlined text-[18px]">wifi_off</span>
-            <span>You're currently offline. Showing cached emergency contacts.</span>
+            <span>{t.header.offlineNotice}</span>
           </div>
         )}
 
@@ -425,12 +535,8 @@ export default function App() {
                   regions={regions}
                   onQuickFilter={handleQuickFilter}
                   searchInputRef={searchInputRef}
-                  onSubmitSearch={() => {
-                    const contactsSec = document.getElementById('contactsContainer');
-                    if (contactsSec) {
-                      contactsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                  }}
+                  onSubmitSearch={handleSearchSubmit}
+                  isSearching={isSearching}
                 />
 
                 {/* Incident Operations Snapshot */}
@@ -447,18 +553,18 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-space-md gap-space-xs">
                     <div>
                       <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold">
-                        Emergency Contacts
+                        {t.contacts.sectionTitle}
                       </h2>
                       <p className="font-body-md text-body-md text-on-surface-variant">
-                        Immediate verified dispatch contacts active in{' '}
+                        {t.contacts.immediateContacts}{' '}
                         <span className="font-semibold text-on-surface">
-                          {selectedRegion === 'All' ? 'All Monitored Regions' : selectedRegion}
+                          {selectedRegion === 'All' ? t.contacts.allMonitoredRegions : getRegionLabel(selectedRegion)}
                         </span>
                         {activeCategory && (
                           <span>
                             {' '}
-                            • Category:{' '}
-                            <span className="font-semibold text-primary">{activeCategory}</span>
+                            • {t.contacts.categoryLabel}{' '}
+                            <span className="font-semibold text-primary">{getCategoryLabel(activeCategory)}</span>
                           </span>
                         )}
                       </p>
@@ -467,17 +573,53 @@ export default function App() {
                     <div className="flex items-center gap-space-xs">
                       <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
                       <span className="font-label-code text-label-code text-primary font-bold">
-                        LIVE QUEUE ROUTING
+                        {t.contacts.liveRouting}
                       </span>
                     </div>
                   </div>
 
+                  {/* Active Search & Filter Banner */}
+                  {searchQuery.trim() && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-space-md bg-surface-container-low px-space-sm py-2 rounded-xl border border-outline-variant/30">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="material-symbols-outlined text-primary text-[18px]">
+                          search
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-surface">
+                          {t.contacts.resultsFor}{' '}
+                          <span className="font-bold text-on-surface bg-surface-container px-2 py-0.5 rounded">
+                            "{searchQuery.trim()}"
+                          </span>
+                          {selectedRegion !== 'All' && (
+                            <span>
+                              {' '}
+                              {t.contacts.inRegion}{' '}
+                              <span className="font-semibold text-primary">{getRegionLabel(selectedRegion)}</span>
+                            </span>
+                          )}
+                          :
+                        </span>
+                        <span className="font-label-badge text-label-badge text-on-surface-variant font-bold">
+                          {filteredListings.length}{' '}
+                          {filteredListings.length === 1 ? t.contacts.serviceFound : t.contacts.servicesFound}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="text-xs text-primary hover:text-primary-container font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{t.hero.clearSearch}</span>
+                        <span className="text-sm">✕</span>
+                      </button>
+                    </div>
+                  )}
+
                   {/* Listings Grid or Loading / Empty States */}
-                  {isLoading ? (
+                  {isLoading || isSearching ? (
                     <div className="text-center py-16 bg-surface-container-lowest rounded-2xl border border-outline-variant/30">
                       <div className="inline-block w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
                       <p className="font-body-md text-on-surface-variant font-medium">
-                        Loading emergency contacts...
+                        {t.contacts.searchingServices}
                       </p>
                     </div>
                   ) : filteredListings.length === 0 ? (
@@ -487,14 +629,49 @@ export default function App() {
                       </div>
                       <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface mb-1">
                         {searchQuery
-                          ? 'No results found.'
-                          : 'No emergency services found for this region.'}
+                          ? `${t.contacts.noServicesFoundMatching} "${searchQuery}"`
+                          : `${t.contacts.noServicesFoundInRegion} ${selectedRegion === 'All' ? t.regions.all : getRegionLabel(selectedRegion)}`}
                       </h3>
                       <p className="font-body-sm text-on-surface-variant max-w-md mx-auto mb-4">
                         {searchQuery
-                          ? `No contacts matched "${searchQuery}". Try searching for Ambulance, Hospital, Rescue, or Shelter.`
-                          : `There are currently no active emergency dispatch centers listed for ${selectedRegion}. Try selecting "All Regions" or another city.`}
+                          ? t.contacts.trySearchingSuggestion
+                              .replace('{query}', `"${searchQuery}"`)
+                              .replace('{region}', selectedRegion === 'All' ? t.regions.all : getRegionLabel(selectedRegion))
+                          : t.contacts.noActiveCentersInRegion
+                              .replace('{region}', selectedRegion === 'All' ? t.regions.all : getRegionLabel(selectedRegion))}
                       </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+                        <button
+                          onClick={() => handleQuickFilter('Ambulance')}
+                          className="px-3 py-1 rounded-lg bg-surface-container text-xs text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer font-medium"
+                        >
+                          {t.contacts.tryAmbulance}
+                        </button>
+                        <button
+                          onClick={() => handleQuickFilter('Fire')}
+                          className="px-3 py-1 rounded-lg bg-surface-container text-xs text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer font-medium"
+                        >
+                          {t.contacts.tryFire}
+                        </button>
+                        <button
+                          onClick={() => handleQuickFilter('Hospital')}
+                          className="px-3 py-1 rounded-lg bg-surface-container text-xs text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer font-medium"
+                        >
+                          {t.contacts.tryHospital}
+                        </button>
+                        <button
+                          onClick={() => handleQuickFilter('Police')}
+                          className="px-3 py-1 rounded-lg bg-surface-container text-xs text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer font-medium"
+                        >
+                          {t.contacts.tryPolice}
+                        </button>
+                        <button
+                          onClick={() => handleQuickFilter('Shelter')}
+                          className="px-3 py-1 rounded-lg bg-surface-container text-xs text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer font-medium"
+                        >
+                          {t.contacts.tryShelter}
+                        </button>
+                      </div>
                       <button
                         onClick={() => {
                           setSearchQuery('');
@@ -503,7 +680,7 @@ export default function App() {
                         }}
                         className="px-4 py-2 rounded-xl bg-primary text-on-primary font-action-button text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer"
                       >
-                        Reset All Filters
+                        {t.contacts.resetAllFilters}
                       </button>
                     </div>
                   ) : (
@@ -537,10 +714,10 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20 mb-4">
                     <div>
                       <h1 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                        Complete Emergency Directory
+                        {t.directoryView.title}
                       </h1>
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Verified contact records for hospitals, rescue squadrons, shelters, and crisis management cells.
+                        {t.directoryView.subtitle}
                       </p>
                     </div>
                     <button
@@ -548,7 +725,7 @@ export default function App() {
                       className="px-4 py-2 rounded-xl bg-primary text-on-primary font-action-button text-xs font-semibold hover:bg-primary-container transition-colors flex items-center gap-1 self-start sm:self-auto cursor-pointer shadow-xs"
                     >
                       <span className="material-symbols-outlined text-[18px]">add</span>
-                      <span>Submit Resource</span>
+                      <span>{t.directoryView.submitResource}</span>
                     </button>
                   </div>
 
@@ -562,7 +739,7 @@ export default function App() {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by name, region, or keyword..."
+                        placeholder={t.directoryView.searchPlaceholder}
                         className="w-full h-10 pl-9 pr-3 rounded-lg border border-outline-variant/30 bg-surface text-body-sm text-on-surface focus:outline-none focus:border-primary text-xs"
                       />
                     </div>
@@ -573,10 +750,10 @@ export default function App() {
                         onChange={(e) => setSelectedRegion(e.target.value)}
                         className="h-10 px-3 rounded-lg border border-outline-variant/30 bg-surface text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
                       >
-                        <option value="All">All Regions</option>
+                        <option value="All">{t.regions.all}</option>
                         {regions.map((r) => (
                           <option key={r.id} value={r.name}>
-                            {r.name}
+                            {getRegionLabel(r.name)}
                           </option>
                         ))}
                       </select>
@@ -592,10 +769,10 @@ export default function App() {
                         }
                         className="h-10 px-3 rounded-lg border border-outline-variant/30 bg-surface text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
                       >
-                        <option value="all">All Categories</option>
+                        <option value="all">{t.directoryView.allCategories}</option>
                         {categories.map((c) => (
                           <option key={c.id} value={c.name}>
-                            {c.name}
+                            {getCategoryLabel(c.name)}
                           </option>
                         ))}
                       </select>
@@ -605,9 +782,9 @@ export default function App() {
                   {/* Listings */}
                   {filteredListings.length === 0 ? (
                     <div className="text-center py-12 text-on-surface-variant">
-                      <p className="font-semibold mb-1">No emergency services found.</p>
+                      <p className="font-semibold mb-1">{t.directoryView.noServicesFound}</p>
                       <p className="text-xs text-outline">
-                        Try clearing filters or changing your search criteria.
+                        {t.directoryView.tryClearingFilters}
                       </p>
                     </div>
                   ) : (
@@ -639,7 +816,7 @@ export default function App() {
                 onOpenAuth={() => setIsAuthModalOpen(true)}
                 onSuccess={() => {
                   refreshListings();
-                  setUserNotification('Resource submitted successfully for admin review.');
+                  setUserNotification(t.notifications.resourceSubmitted);
                   setTimeout(() => setUserNotification(null), 4000);
                 }}
                 onViewMySubmissions={() => setCurrentTab('my-submissions')}
@@ -674,30 +851,30 @@ export default function App() {
                 {/* Additional Mission & El Niño Information */}
                 <div className="bg-surface-container-lowest p-space-md sm:p-space-lg rounded-2xl border border-outline-variant/30 shadow-xs">
                   <h3 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-                    El Niño & Flood Resilience Directory
+                    {t.aboutPage.sectionHeading}
                   </h3>
                   <p className="font-body-md text-body-md text-on-surface-variant mb-4">
-                    Severe weather anomalies brought on by El Niño cycles and intense coastal precipitation regularly overwhelm public hospital triage and municipal lines. ResQ was built to eradicate information delays by maintaining a fast, direct, and zero-ad emergency access directory.
+                    {t.aboutPage.sectionBody}
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                     <div className="p-4 rounded-xl bg-surface border border-outline-variant/20">
                       <div className="flex items-center gap-2 mb-1 text-primary font-bold">
                         <span className="material-symbols-outlined text-[20px]">security</span>
-                        <span>Verified Contact Data</span>
+                        <span>{t.aboutPage.card1Title}</span>
                       </div>
                       <p className="font-body-sm text-xs text-on-surface-variant">
-                        Every listing is verified by civic wardens with direct dispatch phone routing to minimize transfer holds.
+                        {t.aboutPage.card1Desc}
                       </p>
                     </div>
 
                     <div className="p-4 rounded-xl bg-surface border border-outline-variant/20">
                       <div className="flex items-center gap-2 mb-1 text-secondary font-bold">
                         <span className="material-symbols-outlined text-[20px]">groups</span>
-                        <span>Community & NGO Integration</span>
+                        <span>{t.aboutPage.card2Title}</span>
                       </div>
                       <p className="font-body-sm text-xs text-on-surface-variant">
-                        Connects civil defense teams with on-the-ground volunteer relief hubs supplying food, potable water, and emergency boat rescues.
+                        {t.aboutPage.card2Desc}
                       </p>
                     </div>
                   </div>
@@ -729,7 +906,7 @@ export default function App() {
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onSuccess={() => {
             refreshListings();
-            setUserNotification('Resource submitted successfully for admin review.');
+            setUserNotification(t.notifications.resourceSubmitted);
             setTimeout(() => setUserNotification(null), 4000);
           }}
           onViewMySubmissions={() => {
@@ -745,7 +922,7 @@ export default function App() {
           onClose={() => setIsAdminModalOpen(false)}
           onListingApproved={() => {
             refreshListings();
-            setUserNotification('Listing approved and published to live directory!');
+            setUserNotification(t.notifications.listingApprovedToast);
             setTimeout(() => setUserNotification(null), 4000);
           }}
         />
@@ -759,12 +936,42 @@ export default function App() {
           onAuthSuccess={async (user) => {
             setCurrentUser(user);
             await refreshListings();
-            setUserNotification(`Welcome, ${user.email} (${user.role})`);
+            setUserNotification(`${t.authModal.welcomeToast} ${user.email} (${user.role})`);
             setTimeout(() => setUserNotification(null), 3000);
           }}
           onSignOut={handleSignOut}
         />
       )}
+
+      {/* 5. Live Location & Nearby Emergency Services Modal */}
+      <LiveLocationModal
+        isOpen={isLiveLocationOpen}
+        onClose={() => {
+          liveLocation.stopTracking();
+          setIsLiveLocationOpen(false);
+        }}
+        listings={listings}
+        status={liveLocation.status}
+        errorType={liveLocation.errorType}
+        errorDetail={liveLocation.errorDetail}
+        updateWarning={liveLocation.updateWarning}
+        position={liveLocation.position}
+        lastUpdatedAt={liveLocation.lastUpdatedAt}
+        onStartTracking={liveLocation.startTracking}
+        onStopTracking={liveLocation.stopTracking}
+        onClearLocation={liveLocation.clearLocationSession}
+        onSelectListing={(item) => {
+          liveLocation.stopTracking();
+          setIsLiveLocationOpen(false);
+          setCurrentTab('home');
+          if (item.region_name) {
+            setSelectedRegion(item.region_name);
+          }
+          setTimeout(() => {
+            handleViewDetails(item);
+          }, 80);
+        }}
+      />
     </div>
   );
 }

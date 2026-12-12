@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Submission, UserProfile } from '../types';
 import { updateSubmissionStatus } from '../lib/supabase';
+import { useTranslation } from '../translations';
 
 interface AdminReviewViewProps {
   currentUser: UserProfile | null;
@@ -15,6 +16,8 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
   onRefresh,
   onOpenAuth,
 }) => {
+  const { t, getCategoryLabel, getRegionLabel, language } = useTranslation();
+
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [notificationMsg, setNotificationMsg] = useState<{
     text: string;
@@ -29,17 +32,17 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
           <span className="material-symbols-outlined text-[30px]">admin_panel_settings</span>
         </div>
         <h2 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-          Administrator Access Required
+          {t.admin.accessRequiredTitle}
         </h2>
         <p className="font-body-md text-body-md text-on-surface-variant mb-6">
-          This area is restricted to ResQ Directory administrators for reviewing and verifying emergency resources.
+          {t.admin.accessRequiredDesc}
         </p>
         <button
           onClick={onOpenAuth}
           className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-action-button text-sm font-semibold hover:bg-primary-container transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
         >
           <span className="material-symbols-outlined text-[18px]">login</span>
-          <span>Sign In as Admin</span>
+          <span>{t.admin.signInAsAdmin}</span>
         </button>
       </div>
     );
@@ -52,9 +55,10 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString('en-GB', {
+      const locale = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-GB';
+      return d.toLocaleDateString(locale, {
         day: 'numeric',
-        month: 'long',
+        month: 'short',
         year: 'numeric',
       });
     } catch {
@@ -70,19 +74,19 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
       const res = await updateSubmissionStatus(subId, 'approved');
       if (res.success) {
         setNotificationMsg({
-          text: 'Resource approved successfully.',
+          text: t.admin.approvedSuccess,
           type: 'success',
         });
         await onRefresh();
       } else {
         setNotificationMsg({
-          text: res.error || 'Something went wrong. Please try again.',
+          text: res.error || t.submitForm.somethingWrong,
           type: 'error',
         });
       }
     } catch {
       setNotificationMsg({
-        text: 'Something went wrong. Please try again.',
+        text: t.submitForm.somethingWrong,
         type: 'error',
       });
     } finally {
@@ -98,19 +102,19 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
       const res = await updateSubmissionStatus(subId, 'rejected');
       if (res.success) {
         setNotificationMsg({
-          text: 'Resource rejected.',
+          text: t.admin.rejectedSuccess,
           type: 'reject',
         });
         await onRefresh();
       } else {
         setNotificationMsg({
-          text: res.error || 'Something went wrong. Please try again.',
+          text: res.error || t.submitForm.somethingWrong,
           type: 'error',
         });
       }
     } catch {
       setNotificationMsg({
-        text: 'Something went wrong. Please try again.',
+        text: t.submitForm.somethingWrong,
         type: 'error',
       });
     } finally {
@@ -128,17 +132,17 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                 admin_panel_settings
               </span>
               <h1 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                Admin Review
+                {t.admin.title}
               </h1>
             </div>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-              Review and verify submitted emergency resources before publishing them to the public emergency directory.
+              {t.admin.subtitle}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-badge text-xs font-bold">
-              {pendingSubmissions.length} Pending
+              {pendingSubmissions.length} {t.nav.pendingCount}
             </span>
           </div>
         </div>
@@ -177,10 +181,10 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                 verified
               </span>
               <h3 className="font-headline-sm text-sm font-bold text-on-surface mb-1">
-                No Pending Submissions
+                {t.admin.noPendingTitle}
               </h3>
               <p className="font-body-sm text-xs text-outline max-w-sm mx-auto">
-                All submitted emergency resources have been reviewed. New community submissions will appear here.
+                {t.admin.noPendingDesc}
               </p>
             </div>
           ) : (
@@ -195,13 +199,13 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                     <div>
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <span className="font-label-badge text-xs px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-bold">
-                          {sub.category}
+                          {getCategoryLabel(sub.category)}
                         </span>
                         <span className="font-body-sm text-xs font-semibold text-on-surface-variant">
-                          Region: {sub.region}
+                          {t.submitForm.region}: {getRegionLabel(sub.region)}
                         </span>
                         <span className="font-mono text-[11px] text-outline">
-                          Submitted: {formatDate(sub.created_at)}
+                          {formatDate(sub.created_at)}
                         </span>
                       </div>
                       <h3 className="font-headline-sm text-base font-bold text-on-surface">
@@ -215,7 +219,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                     </div>
 
                     <span className="px-2.5 py-1 rounded-full bg-secondary-fixed/40 text-secondary font-label-badge text-xs font-bold uppercase self-start sm:self-auto shrink-0">
-                      Status: {sub.status}
+                      {t.mySubmissions.statusPending}
                     </span>
                   </div>
 
@@ -223,23 +227,23 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs bg-surface-container-low p-3 rounded-xl border border-outline-variant/20">
                     <div>
                       <span className="text-outline block text-[10px] font-bold uppercase">
-                        Phone
+                        {t.submitForm.phone}
                       </span>
                       <span className="font-semibold text-on-surface">{sub.phone}</span>
                     </div>
 
                     <div>
                       <span className="text-outline block text-[10px] font-bold uppercase">
-                        Operating Hours
+                        {t.submitForm.operatingHours}
                       </span>
                       <span className="font-medium text-on-surface">
-                        {sub.operating_hours || 'Not specified'}
+                        {sub.operating_hours || '24/7'}
                       </span>
                     </div>
 
                     <div>
                       <span className="text-outline block text-[10px] font-bold uppercase">
-                        Submitted By
+                        {t.authModal.contributorRole}
                       </span>
                       <span className="font-medium text-on-surface truncate block">
                         {sub.submitted_by || 'Anonymous'}
@@ -248,7 +252,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
 
                     <div className="sm:col-span-2 md:col-span-3">
                       <span className="text-outline block text-[10px] font-bold uppercase">
-                        Address
+                        {t.submitForm.address}
                       </span>
                       <span className="font-medium text-on-surface">{sub.address}</span>
                     </div>
@@ -261,7 +265,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                       onClick={() => handleReject(sub.id)}
                       className="px-4 py-2 rounded-xl bg-surface-container hover:bg-error-container hover:text-on-error-container text-on-surface font-action-button text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      Reject
+                      {actioningId === sub.id ? t.admin.rejecting : t.admin.rejectButton}
                     </button>
                     <button
                       disabled={actioningId === sub.id}
@@ -269,7 +273,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                       className="px-5 py-2 rounded-xl bg-primary text-on-primary font-action-button text-xs font-semibold hover:bg-primary-container transition-colors disabled:opacity-50 cursor-pointer shadow-xs flex items-center gap-1.5"
                     >
                       <span className="material-symbols-outlined text-[16px]">check</span>
-                      <span>Approve</span>
+                      <span>{actioningId === sub.id ? t.admin.approving : t.admin.approveButton}</span>
                     </button>
                   </div>
                 </div>
@@ -282,7 +286,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
         {pastSubmissions.length > 0 && (
           <div className="mt-8 pt-4 border-t border-outline-variant/20">
             <h2 className="font-label-badge text-label-badge text-outline uppercase font-bold mb-3">
-              Processed Submissions ({pastSubmissions.length})
+              {t.admin.pastDecisionsTab} ({pastSubmissions.length})
             </h2>
             <div className="space-y-2">
               {pastSubmissions.slice(0, 8).map((sub) => (
@@ -295,10 +299,10 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                       {sub.resource_name || sub.name}
                     </span>
                     <span className="text-outline">
-                      ({sub.category} • {sub.region})
+                      ({getCategoryLabel(sub.category)} • {getRegionLabel(sub.region)})
                     </span>
                     <span className="text-outline text-[11px]">
-                      By: {sub.submitted_by}
+                      {sub.submitted_by}
                     </span>
                   </div>
 
@@ -313,7 +317,7 @@ export const AdminReviewView: React.FC<AdminReviewViewProps> = ({
                           : 'bg-error-container text-on-error-container'
                       }`}
                     >
-                      {sub.status}
+                      {sub.status === 'approved' ? t.mySubmissions.statusApproved : t.mySubmissions.statusRejected}
                     </span>
                   </div>
                 </div>

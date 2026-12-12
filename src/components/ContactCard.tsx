@@ -1,5 +1,6 @@
 import React from 'react';
 import { Listing } from '../types';
+import { useTranslation } from '../translations';
 
 interface ContactCardProps {
   listing: Listing;
@@ -10,6 +11,8 @@ export const ContactCard: React.FC<ContactCardProps> = ({
   listing,
   onViewDetails,
 }) => {
+  const { t, getCategoryLabel, getRegionLabel } = useTranslation();
+
   // Determine badge styling based on category
   const getBadgeStyle = (category?: string) => {
     switch (category) {
@@ -33,18 +36,18 @@ export const ContactCard: React.FC<ContactCardProps> = ({
   // Determine status text & styling
   const getStatusDisplay = () => {
     if (listing.category_name === 'Medical') {
-      return { text: 'ACTIVE 24/7', dot: 'bg-primary' };
+      return { text: t.card.active247, dot: 'bg-primary' };
     }
     if (listing.category_name === 'Rescue') {
-      return { text: 'ACTIVE', dot: 'bg-primary' };
+      return { text: t.card.active, dot: 'bg-primary' };
     }
     if (listing.category_name === 'Shelter') {
-      return { text: 'OPEN (180 BEDS)', dot: 'bg-primary' };
+      return { text: t.card.openBeds, dot: 'bg-primary' };
     }
     if (listing.category_name === 'Government Helpline') {
-      return { text: 'ONLINE', dot: 'bg-primary' };
+      return { text: t.card.online, dot: 'bg-primary' };
     }
-    return { text: 'VERIFIED', dot: 'bg-primary' };
+    return { text: t.card.verified, dot: 'bg-primary' };
   };
 
   const status = getStatusDisplay();
@@ -62,11 +65,11 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                 listing.category_name
               )}`}
             >
-              {listing.category_name || 'Emergency'}
+              {listing.category_name ? getCategoryLabel(listing.category_name) : t.card.verified}
             </span>
             <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-0.5">
               <span className="material-symbols-outlined text-[16px] text-outline">location_on</span>
-              <span>{listing.region_name || 'All Metro'}</span>
+              <span>{listing.region_name ? getRegionLabel(listing.region_name) : t.card.allMetro}</span>
             </span>
           </div>
           <span className="inline-flex items-center gap-1 font-label-badge text-label-badge text-primary bg-surface-container px-2 py-0.5 rounded-full shrink-0 font-bold">
@@ -86,14 +89,14 @@ export const ContactCard: React.FC<ContactCardProps> = ({
         {/* Contact Numbers Box */}
         <div className="bg-surface rounded-xl p-space-sm flex flex-col gap-1 mb-space-md border border-outline-variant/20">
           <div className="flex items-center justify-between">
-            <span className="font-body-sm text-body-sm text-outline">Direct Dispatch:</span>
+            <span className="font-body-sm text-body-sm text-outline">{t.card.directDispatch}</span>
             <span className="font-label-code text-label-code font-semibold text-on-surface">
               {listing.phone}
             </span>
           </div>
           {listing.toll_free && (
             <div className="flex items-center justify-between">
-              <span className="font-body-sm text-body-sm text-outline">Toll-Free Emergency:</span>
+              <span className="font-body-sm text-body-sm text-outline">{t.card.tollFreeEmergency}</span>
               <span className="font-label-code text-label-code font-semibold text-primary">
                 {listing.toll_free}
               </span>
@@ -109,14 +112,14 @@ export const ContactCard: React.FC<ContactCardProps> = ({
           className="h-11 rounded-xl bg-primary text-on-primary font-action-button text-action-button flex items-center justify-center gap-space-xs hover:bg-primary-container transition-colors shadow-xs font-semibold cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">call</span>
-          <span>Call Now</span>
+          <span>{t.card.callNow}</span>
         </a>
         <button
           onClick={() => onViewDetails(listing)}
           className="h-11 rounded-xl bg-surface hover:bg-surface-container text-on-surface font-action-button text-action-button flex items-center justify-center gap-space-xs transition-colors border border-outline-variant/30 font-semibold cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">info</span>
-          <span>View Details</span>
+          <span>{t.card.viewDetails}</span>
         </button>
       </div>
     </div>

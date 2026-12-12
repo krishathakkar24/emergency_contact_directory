@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Region } from '../types';
+import { useTranslation } from '../translations';
 
 interface HeroSearchProps {
   searchQuery: string;
@@ -9,7 +10,8 @@ interface HeroSearchProps {
   regions: Region[];
   onQuickFilter: (keyword: string) => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
-  onSubmitSearch: () => void;
+  onSubmitSearch: (queryOverride?: string) => void;
+  isSearching?: boolean;
 }
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
@@ -21,11 +23,39 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   onQuickFilter,
   searchInputRef,
   onSubmitSearch,
+  isSearching = false,
 }) => {
+  const { t, getRegionLabel } = useTranslation();
+  const [internalValue, setInternalValue] = useState(searchQuery);
+
+  // Sync internal input value if external searchQuery changes (e.g., cleared, quick filters, URL/state update)
+  useEffect(() => {
+    setInternalValue(searchQuery);
+  }, [searchQuery]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInternalValue(e.target.value);
+    onSearchChange(e.target.value);
+  };
+
+  const executeSearch = (override?: string) => {
+    const val = typeof override === 'string' ? override : internalValue;
+    const cleanQuery = val.trim();
+    onSearchChange(cleanQuery);
+    onSubmitSearch(cleanQuery);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      onSubmitSearch();
+      e.preventDefault();
+      executeSearch();
     }
+  };
+
+  const handleClear = () => {
+    setInternalValue('');
+    onSearchChange('');
+    onSubmitSearch('');
   };
 
   return (
@@ -33,16 +63,16 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       <div className="inline-flex items-center gap-space-xs px-3 py-1 rounded-full bg-surface-container mb-space-sm border border-outline-variant/30">
         <span className="material-symbols-outlined text-primary text-[16px]">verified</span>
         <span className="font-label-badge text-label-badge text-primary uppercase tracking-wider font-bold">
-          Emergency Contact Directory
+          {t.hero.badge}
         </span>
       </div>
 
       <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight max-w-2xl mb-space-xs font-bold">
-        Find Emergency Help Near You
+        {t.hero.heading}
       </h1>
 
       <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl mb-space-lg">
-        Quickly find verified emergency contacts, shelters, medical services, and essential public safety resources in your district.
+        {t.hero.description}
       </p>
 
       {/* Search Card Component */}
@@ -55,29 +85,39 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             </span>
             <input
               ref={searchInputRef}
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={internalValue}
+              onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              className="w-full h-12 pl-11 pr-4 bg-surface rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline border border-outline-variant/30 focus:outline-none focus:bg-surface-container-low focus:border-primary transition-colors"
-              placeholder="Search emergency services (e.g., Ambulance, Fire, Shelter, Flood relief)..."
+              className="w-full h-12 pl-11 pr-8 bg-surface rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline border border-outline-variant/30 focus:outline-none focus:bg-surface-container-low focus:border-primary transition-colors"
+              placeholder={t.hero.searchPlaceholder}
               type="text"
             />
-            {searchQuery && (
+            {internalValue && (
               <button
-                onClick={() => onSearchChange('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface text-xs p-1"
-                title="Clear search"
+                onClick={handleClear}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface text-xs p-1 cursor-pointer"
+                title={t.hero.clearSearch}
               >
                 ✕
               </button>
             )}
           </div>
           <button
-            onClick={onSubmitSearch}
+            onClick={() => executeSearch()}
+            disabled={isSearching}
             className="h-12 px-space-lg rounded-xl bg-primary text-on-primary font-action-button text-action-button flex items-center justify-center gap-space-xs hover:bg-primary-container transition-all active:scale-[0.98] shadow-xs cursor-pointer font-semibold shrink-0"
           >
-            <span className="material-symbols-outlined text-[20px]">emergency</span>
-            <span>Find Services</span>
+            {isSearching ? (
+              <>
+                <span className="inline-block w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
+                <span>{t.hero.searching}</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[20px]">search</span>
+                <span>{t.hero.findServices}</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -85,7 +125,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
         <div className="mt-space-md pt-space-sm flex flex-col gap-space-sm border-t border-outline-variant/20">
           <div className="flex flex-wrap items-center justify-between gap-space-xs">
             <span className="font-label-badge text-label-badge text-on-surface-variant uppercase tracking-wider font-bold">
-              Active Region
+              {t.hero.activeRegion}
             </span>
             <div className="flex flex-wrap gap-1.5" id="regionChips">
               <button
@@ -96,7 +136,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
                 }`}
               >
-                All Regions
+                {t.regions.all}
               </button>
               {regions.map((reg) => (
                 <button
@@ -108,7 +148,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                       : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
                   }`}
                 >
-                  {reg.name}
+                  {getRegionLabel(reg.name)}
                 </button>
               ))}
             </div>
@@ -116,31 +156,43 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
           <div className="flex flex-wrap items-center gap-space-xs pt-space-xs">
             <span className="font-label-code text-label-code text-outline font-semibold">
-              QUICK:
+              {t.hero.quickLabel}
             </span>
             <button
-              onClick={() => onQuickFilter('Hospital')}
+              onClick={() => {
+                setInternalValue('Hospital beds');
+                onQuickFilter('Hospital beds');
+              }}
               className="text-xs bg-surface hover:bg-surface-container-high text-on-surface-variant px-2.5 py-1 rounded-lg transition-colors font-body-sm border border-outline-variant/20 cursor-pointer"
             >
-              Hospital beds
+              {t.quickFilters.hospitalBeds}
             </button>
             <button
-              onClick={() => onQuickFilter('Rescue')}
+              onClick={() => {
+                setInternalValue('Water Rescue');
+                onQuickFilter('Water Rescue');
+              }}
               className="text-xs bg-surface hover:bg-surface-container-high text-on-surface-variant px-2.5 py-1 rounded-lg transition-colors font-body-sm border border-outline-variant/20 cursor-pointer"
             >
-              Water Rescue
+              {t.quickFilters.waterRescue}
             </button>
             <button
-              onClick={() => onQuickFilter('Water')}
+              onClick={() => {
+                setInternalValue('Ration points');
+                onQuickFilter('Ration points');
+              }}
               className="text-xs bg-surface hover:bg-surface-container-high text-on-surface-variant px-2.5 py-1 rounded-lg transition-colors font-body-sm border border-outline-variant/20 cursor-pointer"
             >
-              Ration points
+              {t.quickFilters.rationPoints}
             </button>
             <button
-              onClick={() => onQuickFilter('Shelter')}
+              onClick={() => {
+                setInternalValue('Night shelters');
+                onQuickFilter('Night shelters');
+              }}
               className="text-xs bg-surface hover:bg-surface-container-high text-on-surface-variant px-2.5 py-1 rounded-lg transition-colors font-body-sm border border-outline-variant/20 cursor-pointer"
             >
-              Night shelters
+              {t.quickFilters.nightShelters}
             </button>
           </div>
         </div>
@@ -148,3 +200,4 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     </section>
   );
 };
+

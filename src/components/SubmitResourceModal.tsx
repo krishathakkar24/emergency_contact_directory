@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { EmergencyCategory, UserProfile, Region } from '../types';
 import { createSubmission } from '../lib/supabase';
+import { useTranslation } from '../translations';
 
 interface SubmitResourceModalProps {
   currentUser: UserProfile | null;
@@ -28,6 +29,8 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
   onSuccess,
   onViewMySubmissions,
 }) => {
+  const { t, getCategoryLabel, getRegionLabel } = useTranslation();
+
   const [resourceName, setResourceName] = useState('');
   const [category, setCategory] = useState<EmergencyCategory>('Medical');
   const [region, setRegion] = useState(regions[0]?.name || 'Mumbai');
@@ -48,17 +51,17 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
             <span className="material-symbols-outlined text-[28px]">lock</span>
           </div>
           <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">
-            Contributor Sign In Required
+            {t.submitForm.accessRequiredTitle}
           </h3>
           <p className="font-body-md text-body-md text-on-surface-variant mb-6">
-            Please sign in as a contributor to submit an emergency resource.
+            {t.submitForm.accessRequiredDesc}
           </p>
           <div className="flex gap-3">
             <button
               onClick={onClose}
               className="flex-1 h-11 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-action-button cursor-pointer"
             >
-              Cancel
+              {t.submitForm.cancel}
             </button>
             <button
               onClick={() => {
@@ -67,7 +70,7 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
               }}
               className="flex-1 h-11 rounded-xl bg-primary text-on-primary font-semibold text-action-button hover:bg-primary-container cursor-pointer"
             >
-              Sign In as Contributor
+              {t.submitForm.signInAsContributor}
             </button>
           </div>
         </div>
@@ -80,23 +83,23 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
     setValidationError(null);
 
     if (!resourceName.trim()) {
-      setValidationError('Please enter the resource name.');
+      setValidationError(t.submitForm.validationName);
       return;
     }
     if (!category) {
-      setValidationError('Please select a category.');
+      setValidationError(t.submitForm.validationCategory);
       return;
     }
     if (!region) {
-      setValidationError('Please select a region.');
+      setValidationError(t.submitForm.validationRegion);
       return;
     }
     if (!phone.trim()) {
-      setValidationError('Please enter a phone number.');
+      setValidationError(t.submitForm.validationPhone);
       return;
     }
     if (!address.trim()) {
-      setValidationError('Please enter the address.');
+      setValidationError(t.submitForm.validationAddress);
       return;
     }
 
@@ -118,10 +121,10 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
         setSubmitted(true);
         onSuccess();
       } else {
-        setValidationError(res.error || 'Something went wrong. Please try again.');
+        setValidationError(res.error || t.submitForm.somethingWrong);
       }
     } catch {
-      setValidationError('Something went wrong. Please try again.');
+      setValidationError(t.submitForm.somethingWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -136,15 +139,15 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
               <span className="material-symbols-outlined text-[32px]">task_alt</span>
             </div>
             <h3 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-              Resource submitted successfully.
+              {t.submitForm.successTitle}
             </h3>
             <p className="font-body-md text-body-md text-on-surface-variant mb-4">
-              Your resource is currently pending review by an administrator.
+              {t.submitForm.successDesc}
             </p>
 
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary-fixed/40 text-secondary font-label-badge text-xs font-bold uppercase mb-6">
               <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              <span>Pending Review</span>
+              <span>{t.submitForm.statusPendingReview}</span>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -156,14 +159,14 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
                   }}
                   className="flex-1 h-11 rounded-xl bg-primary text-on-primary font-action-button text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer"
                 >
-                  View in My Submissions
+                  {t.submitForm.viewInMySubmissions}
                 </button>
               )}
               <button
                 onClick={onClose}
                 className="flex-1 h-11 rounded-xl bg-surface-container text-on-surface font-action-button text-xs font-semibold hover:bg-surface-container-high transition-colors cursor-pointer"
               >
-                Close
+                {t.submitForm.close}
               </button>
             </div>
           </div>
@@ -172,10 +175,10 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
               <div>
                 <h3 className="font-headline-sm text-base font-bold text-on-surface">
-                  Submit an Emergency Resource
+                  {t.submitForm.title}
                 </h3>
                 <p className="font-body-sm text-[11px] text-on-surface-variant mt-0.5">
-                  Help us keep the emergency directory updated by submitting a local emergency resource.
+                  {t.submitForm.subtitle}
                 </p>
               </div>
               <button
@@ -196,13 +199,13 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
 
             <div>
               <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                Resource Name *
+                {t.submitForm.resourceName} *
               </label>
               <input
                 type="text"
                 value={resourceName}
                 onChange={(e) => setResourceName(e.target.value)}
-                placeholder="e.g. Kurla Station Flood Medical Camp"
+                placeholder={t.submitForm.resourceNamePlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-outline-variant/30 bg-surface text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-xs"
               />
             </div>
@@ -210,7 +213,7 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                  Category *
+                  {t.submitForm.category} *
                 </label>
                 <select
                   value={category}
@@ -219,7 +222,7 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {getCategoryLabel(c)}
                     </option>
                   ))}
                 </select>
@@ -227,7 +230,7 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
 
               <div>
                 <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                  Region *
+                  {t.submitForm.region} *
                 </label>
                 <select
                   value={region}
@@ -236,7 +239,7 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
                 >
                   {regions.map((r) => (
                     <option key={r.id} value={r.name}>
-                      {r.name}
+                      {getRegionLabel(r.name)}
                     </option>
                   ))}
                 </select>
@@ -245,52 +248,54 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
 
             <div>
               <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                Phone Number *
+                {t.submitForm.phone} *
               </label>
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 22 XXXXXXXX"
+                placeholder={t.submitForm.phonePlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-outline-variant/30 bg-surface text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-xs"
               />
             </div>
 
             <div>
               <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                Address *
+                {t.submitForm.address} *
               </label>
               <input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Street address, landmark, area"
+                placeholder={t.submitForm.addressPlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-outline-variant/30 bg-surface text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-xs"
               />
             </div>
 
             <div>
               <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                Operating Hours <span className="text-outline font-normal">(Optional)</span>
+                {t.submitForm.operatingHours}{' '}
+                <span className="text-outline font-normal">({t.submitForm.operatingHoursOptional})</span>
               </label>
               <input
                 type="text"
                 value={operatingHours}
                 onChange={(e) => setOperatingHours(e.target.value)}
-                placeholder="e.g. 24 Hours / 7 Days a week"
+                placeholder={t.submitForm.operatingHoursPlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-outline-variant/30 bg-surface text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-xs"
               />
             </div>
 
             <div>
               <label className="block font-body-sm text-xs font-semibold text-on-surface-variant mb-1">
-                Description <span className="text-outline font-normal">(Optional)</span>
+                {t.submitForm.description}{' '}
+                <span className="text-outline font-normal">({t.submitForm.descriptionOptional})</span>
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={2}
-                placeholder="Details on services, equipment, or emergency capacity..."
+                placeholder={t.submitForm.descriptionPlaceholder}
                 className="w-full p-2.5 rounded-xl border border-outline-variant/30 bg-surface text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-xs"
               />
             </div>
@@ -301,14 +306,14 @@ export const SubmitResourceModal: React.FC<SubmitResourceModalProps> = ({
                 onClick={onClose}
                 className="flex-1 h-10 rounded-xl bg-surface-container text-on-surface font-action-button text-xs font-semibold hover:bg-surface-container-high transition-colors cursor-pointer"
               >
-                Cancel
+                {t.submitForm.cancel}
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="flex-1 h-10 rounded-xl bg-primary text-on-primary font-action-button text-xs font-semibold hover:bg-primary-container transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
               >
-                {isSubmitting ? 'Submitting...' : 'Submit Resource'}
+                {isSubmitting ? t.submitForm.submittingButton : t.submitForm.submitButton}
               </button>
             </div>
           </form>

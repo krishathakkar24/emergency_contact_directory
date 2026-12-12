@@ -1,10 +1,13 @@
 import React from 'react';
+import { useTranslation } from '../translations';
 
 interface FooterProps {
   onSelectTab: (tab: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
+  const { t } = useTranslation();
+
   return (
     <footer className="w-full pt-space-lg pb-space-xl flex flex-col items-center text-center border-t border-outline-variant/30 mt-space-xl">
       <div className="flex items-center gap-space-xs mb-space-xs">
@@ -13,7 +16,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
         </span>
         <span className="text-outline-variant">•</span>
         <span className="font-body-sm text-body-sm text-on-surface-variant">
-          Emergency help, when you need it.
+          {t.footer.tagline}
         </span>
       </div>
 
@@ -25,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
           }}
           className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
         >
-          Home
+          {t.footer.home}
         </button>
         <button
           onClick={() => {
@@ -34,7 +37,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
           }}
           className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
         >
-          Emergency Directory
+          {t.footer.directory}
         </button>
         <button
           onClick={() => {
@@ -43,25 +46,25 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
           }}
           className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
         >
-          About
+          {t.footer.about}
         </button>
         <a
           href="tel:112"
           className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors"
         >
-          Helpline Desk (112)
+          {t.footer.helplineDesk}
         </a>
         <span className="font-body-sm text-body-sm text-on-surface-variant">
-          Public Safety Data
+          {t.footer.publicSafetyData}
         </span>
       </div>
 
       <p className="font-body-sm text-body-sm text-outline max-w-xl mb-space-xs">
-        Designed as a clean public service emergency directory project for El Niño and flood-affected districts. If you are experiencing an acute life-threatening emergency, always dial <span className="font-semibold text-tertiary">112</span> or your regional medical emergency line directly.
+        {t.footer.disclaimer}
       </p>
 
       <div className="font-label-code text-label-code text-outline text-xs">
-        © ResQ Public Safety Initiative. All directory data refreshed dynamically from Supabase.
+        {t.footer.copyright}
       </div>
     </footer>
   );

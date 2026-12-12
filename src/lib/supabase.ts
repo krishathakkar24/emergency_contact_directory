@@ -322,6 +322,24 @@ export const INITIAL_LISTINGS: Listing[] = [
     longitude: 72.8319,
     created_at: new Date().toISOString(),
   },
+  // Mumbai - Govt Help 3 / Police
+  {
+    id: 'govt-mum-03',
+    name: 'Mumbai Police Central Emergency Response Control Room',
+    category_id: 'cat_govt_help',
+    category_name: 'Government Helpline',
+    region_id: 'reg_mumbai',
+    region_name: 'Mumbai',
+    phone: '+91 22 2262 0111 (Sample Demo Helpline)',
+    toll_free: '112 (Universal Emergency SOS) / 100 (Police)',
+    address: 'Police Commissionerate HQ, Dr. DN Road, Opp. Crawford Market, Mumbai 400001',
+    operating_hours: 'Continuous 24/7 Monitoring',
+    status: 'active',
+    description: 'Round-the-clock police emergency control room, police mobile patrol dispatch, missing persons reporting, emergency traffic corridor clearance for ambulances, and civic distress support.',
+    latitude: 18.9467,
+    longitude: 72.8342,
+    created_at: new Date().toISOString(),
+  },
 
   // ==========================================
   // 2. PUNE (reg_pune)
@@ -798,6 +816,24 @@ export const INITIAL_LISTINGS: Listing[] = [
     longitude: 80.2676,
     created_at: new Date().toISOString(),
   },
+  // Chennai - Govt Help 3 / Police
+  {
+    id: 'govt-che-03',
+    name: 'Greater Chennai Police Central Emergency Control Room',
+    category_id: 'cat_govt_help',
+    category_name: 'Government Helpline',
+    region_id: 'reg_chennai',
+    region_name: 'Chennai',
+    phone: '+91 44 2345 2359 (Sample Demo Helpline)',
+    toll_free: '112 (Universal Emergency SOS) / 100 (Police)',
+    address: 'Commissioner of Police Office, EVK Sampath Salai, Vepery, Chennai 600007',
+    operating_hours: 'Continuous 24/7 Monitoring',
+    status: 'active',
+    description: 'Immediate police emergency response, flood law-and-order control, traffic clearance for emergency vehicles, rescue escorts, and 24/7 police SOS helpline.',
+    latitude: 13.0845,
+    longitude: 80.2612,
+    created_at: new Date().toISOString(),
+  },
 
   // ==========================================
   // 4. KOLKATA (reg_kolkata)
@@ -1034,6 +1070,24 @@ export const INITIAL_LISTINGS: Listing[] = [
     description: 'Specialized maternal and child nutrition in disaster shelters, adolescent psychological support, and post-flood hygiene kits.',
     latitude: 22.4612,
     longitude: 88.2915,
+    created_at: new Date().toISOString(),
+  },
+  // Kolkata - Rescue 3 / Fire Brigade
+  {
+    id: 'resc-kol-03',
+    name: 'West Bengal Fire & Emergency Services Central HQ',
+    category_id: 'cat_rescue',
+    category_name: 'Rescue',
+    region_id: 'reg_kolkata',
+    region_name: 'Kolkata',
+    phone: '+91 33 2252 1165 (Sample Demo Helpline)',
+    toll_free: '101 (Fire & Disaster Rescue)',
+    address: '13D, Mirza Ghalib Street (Free School St), Central Fire Station HQ, Kolkata 700016',
+    operating_hours: '24 Hours / 7 Days a week',
+    status: 'active',
+    description: 'Central fire brigade headquarters with heavy fire tenders, high-reach hydraulic ladders, rapid casualty extraction, building collapse search, and round-the-clock emergency fire rescue dispatch.',
+    latitude: 22.5562,
+    longitude: 88.3541,
     created_at: new Date().toISOString(),
   },
 
@@ -1274,10 +1328,28 @@ export const INITIAL_LISTINGS: Listing[] = [
     longitude: 72.5284,
     created_at: new Date().toISOString(),
   },
+  // Ahmedabad - Govt Help 3 / Police
+  {
+    id: 'govt-ahm-03',
+    name: 'Ahmedabad City Police Central Emergency Control Room',
+    category_id: 'cat_govt_help',
+    category_name: 'Government Helpline',
+    region_id: 'reg_ahmedabad',
+    region_name: 'Ahmedabad',
+    phone: '+91 79 2563 0100 (Sample Demo Helpline)',
+    toll_free: '112 (Universal Emergency SOS) / 100 (Police)',
+    address: 'Police Commissioner Office, Shahibaug, Ahmedabad, Gujarat 380004',
+    operating_hours: 'Continuous 24/7 Monitoring',
+    status: 'active',
+    description: 'Immediate police emergency response, law-and-order control during natural disasters, emergency green corridor coordination for trauma ambulances, and 24/7 police SOS helpline.',
+    latitude: 23.0567,
+    longitude: 72.5932,
+    created_at: new Date().toISOString(),
+  },
 ];
 
 // Local storage keys for fallback storage
-const LS_LISTINGS_KEY = 'resq_listings_db_v3';
+const LS_LISTINGS_KEY = 'resq_listings_db_v4';
 const LS_SUBMISSIONS_KEY = 'resq_submissions_db';
 const LS_REPORTS_KEY = 'resq_reports_db';
 const LS_USER_KEY = 'resq_user_session';

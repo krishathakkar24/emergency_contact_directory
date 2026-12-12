@@ -1,6 +1,9 @@
 import React from 'react';
+import { useTranslation } from '../translations';
 
 export const StatsSnapshot: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <section className="w-full mb-space-xl grid grid-cols-1 md:grid-cols-3 gap-space-md">
       {/* Stat 1: Fleet Dispatch Capacity */}
@@ -34,11 +37,11 @@ export const StatsSnapshot: React.FC = () => {
               88%
             </span>
             <span className="font-label-badge text-label-badge text-primary bg-primary-fixed/40 px-1.5 py-0.5 rounded font-bold">
-              OPTIMAL
+              {t.stats.optimal}
             </span>
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant">
-            EMS Fleet Dispatch Capacity
+            {t.stats.fleetCapacity}
           </div>
         </div>
       </div>
@@ -58,7 +61,7 @@ export const StatsSnapshot: React.FC = () => {
             </span>
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant">
-            Avg Urgent Medical Arrival
+            {t.stats.urgentArrival}
           </div>
         </div>
       </div>
@@ -76,11 +79,11 @@ export const StatsSnapshot: React.FC = () => {
               1,420+
             </span>
             <span className="font-label-badge text-label-badge text-on-surface-variant bg-surface-container-high px-1.5 py-0.5 rounded font-bold">
-              LIVE
+              {t.stats.live}
             </span>
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant">
-            Verified District Response Units
+            {t.stats.responseUnits}
           </div>
         </div>
       </div>
